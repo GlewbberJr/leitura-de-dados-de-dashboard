@@ -1,0 +1,49 @@
+import requests
+import matplotlib.pyplot as plt
+from datetime import datetime
+
+# URL da API do ThingSpeak (JSON feed)
+API_URL = "https://api.thingspeak.com/channels/2943258/feeds.json?results=60"
+
+# Fazendo a requisição HTTP
+response = requests.get(API_URL)
+
+# Verificando se a requisição foi bem-sucedida
+if response.status_code == 200:
+    data = response.json()
+    feeds = data['feeds']
+
+    # Listas para armazenar dados
+    timestamps = []
+    temperatura = []
+    umidade = []
+
+    # Percorre os feeds e extrai os dados
+    for entry in feeds:
+        try:
+            temp = float(entry['field1'])  # Supondo que field1 = Temperatura
+            hum = float(entry['field2'])   # Supondo que field2 = Umidade
+            time = datetime.strptime(entry['created_at'], '%Y-%m-%dT%H:%M:%SZ')
+
+            temperatura.append(temp)
+            umidade.append(hum)
+            timestamps.append(time)
+
+        except (TypeError, ValueError):
+            # Ignora entradas com dados inválidos
+            continue
+
+    # Plotando os dados
+    plt.figure(figsize=(12, 6))
+    plt.plot(timestamps, temperatura, label="Temperatura (°C)", color='red')
+    plt.plot(timestamps, umidade, label="Umidade (%)", color='blue')
+    plt.xlabel("Horário")
+    plt.ylabel("Leitura")
+    plt.title("Temperatura e Umidade - ThingSpeak")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+    plt.show()
+
+else:
+    print("Erro ao acessar a API:", response.status_code)
